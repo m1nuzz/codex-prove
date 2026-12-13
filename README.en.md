@@ -1,6 +1,6 @@
 [简体中文](README.md) · [English](README.en.md)
 
-> **v1.2.0 · Sol 6.1-first routing.** This page describes this source version. Publication status, tag and CI are recorded in the [GitHub Release](https://github.com/yehyakin/codex-prove/releases/tag/v1.2.0). See the [version notes](docs/release/v1.2.0.md); the [historical preparation record](docs/release/sol61-readiness.md) retains the scope of earlier candidate checks.
+> **Fork: Astra 6.3 commander routing** (see [ASTRA_COMMANDER.md](ASTRA_COMMANDER.md)). Upstream v1.2.0 was Sol 6.1-first routing. This page describes this source version. Publication status, tag and CI are recorded in the [GitHub Release](https://github.com/yehyakin/codex-prove/releases/tag/v1.2.0). See the [version notes](docs/release/v1.2.0.md); the [historical preparation record](docs/release/sol61-readiness.md) retains the scope of earlier candidate checks.
 
 Illustrations retain their dated candidate labels, not the current publication status.
 
@@ -13,9 +13,9 @@ Illustrations retain their dated candidate labels, not the current publication s
 
 # Codex PROVE
 
-**Let Sol finish the task. Bring in help when it helps.**
+**Let Astra 6.3 command. Let Sol and Luna do the work.**
 
-PROVE is a model-routing skill for Codex. **Sol 6.1 does the main work, Astra tackles hard questions, and Luna handles batches.** Keep a cohesive task in one context; split it only when separate work can make useful progress.
+PROVE is a model-routing skill for Codex. **Astra 6.3 is the commander: it thinks, delegates, and accepts. Luna is the default executor; Sol runs only on escalation and hard-question review.** Keep a cohesive task in one context; split it only when separate work can make useful progress.
 
 A copy change or small fix stays with your current Codex. A feature can span several files without needing a planning agent followed by an implementation agent. Describe the goal and boundaries; PROVE decides whether help is useful and checks the real result.
 
@@ -63,7 +63,7 @@ These commands fetch `main`. To pin v1.2.0, first confirm that its [Release](htt
 ### macOS / Linux
 
 ```sh
-git clone https://github.com/yehyakin/codex-prove.git
+git clone https://github.com/m1nuzz/codex-prove.git
 cd codex-prove
 bash scripts/validate.sh
 bash scripts/install.sh
@@ -74,7 +74,7 @@ bash scripts/install.sh
 Windows PowerShell 5.1:
 
 ```powershell
-git clone https://github.com/yehyakin/codex-prove.git
+git clone https://github.com/m1nuzz/codex-prove.git
 Set-Location codex-prove
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/validate.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/install.ps1
@@ -108,7 +108,7 @@ If you only want to discuss a plan, say so:
 $codex-prove Look at this project's login setup and compare ways to improve it. Don't change any code yet.
 ```
 
-**PROVE only runs when you ask for `$codex-prove`.** Use Codex normally the rest of the time. Even when you invoke PROVE, small tasks stay direct, without extra agents. It responds in Simplified Chinese by default; ask for English or another language if you prefer.
+**In this fork PROVE runs automatically** once the skill, agent profiles, and the GLOBAL_AGENTS.md block in `~/.codex/AGENTS.md` are installed (see README.md). Small tasks still stay direct, without extra agents. Say "no delegation" to opt out for one task. In this fork it responds in the user's language, defaulting to English.
 
 ## Before delivery
 

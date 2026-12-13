@@ -1,29 +1,36 @@
 ---
 name: codex-prove
-description: Use only when the user explicitly invokes $codex-prove for scoped model routing, parallel execution, and evidence-backed review.
+description: Use automatically for coding tasks in Codex - Astra 6.3 commands, Luna executes by default, Sol only on escalation, with evidence-backed review. Small fixes stay direct with zero agents.
 ---
 
 # Codex PROVE
 
 PROVE means **Planning, Routing, Ownership, Verification, Evidence**.
 Use the least coordination needed to complete the user's request. This is a
-workflow, not a guarantee of correctness. Do not invoke it implicitly;
-ordinary small work stays Direct, including a small task with an explicit invocation.
+workflow, not a guarantee of correctness. Apply it automatically to coding
+tasks; the user does not need to invoke $codex-prove. Ordinary small work
+stays Direct with zero agents. If the user says "no delegation" or "do it
+yourself", follow that instead.
 
-默认用中文沟通。用户指定其他语言时从其要求；代码、路径和原始证据保留原文。
+Communicate in the user's language; default to English. Code, paths, and raw evidence stay verbatim.
 
 ## Route before launching
 
 - **Direct:** a clear answer, small edit, or deterministic command. The current
   Codex completes and checks it; zero agents, no graph or runtime handshake.
 - **Solo:** one cohesive implementation or investigation, even across several
-  files. Reuse a Sol 6.1 Host; otherwise, when the handoff is worthwhile, give one
-  Sol worker the complete task. It plans, implements, and checks that task in one
-  context. No separate planning agent; the Host accepts the real result.
-  A self-contained mechanical batch may use one Luna instead, without a Sol planner.
-- **Assist:** analysis or review only. Reuse a Sol 6.1 Host or ask one read-only
-  Sol; for a named hard question or risk review use Astra. An explicitly required
-  independent review starts with a fresh reviewer. Do not start implementation.
+  files. The Astra 6.3 Host is the commander: it thinks, delegates, and accepts,
+  and does not do bulk reading or implementation itself. When the handoff is
+  worthwhile, give one Luna worker the complete task; it implements and
+  checks that task in one context. Delegated work always starts with Luna,
+  even complex work. Escalate to the Sol worker only after Luna has failed
+  or hit a blocker and returned evidence.
+  No separate planning agent and no duplicate controller when the Host is
+  already Astra 6.3.
+- **Assist:** analysis or review only. The Astra 6.3 Host answers from
+  compressed evidence, delegating exploration to Luna first. The read-only
+  Sol specialist runs only after a Luna failure or when the user explicitly
+  asks for Sol review. Do not start implementation.
 - **Coordinated:** at least two useful independent workstreams justify splitting.
   Let a capable Host coordinate and own useful work; add only the needed owners.
   A separate read-only controller needs a concrete coordination gap or an explicit
@@ -50,20 +57,30 @@ Do not preload every reference for Direct work.
 
 The TOML profiles select models and effort; role names stay model-neutral.
 
-- **Controller (Sol 6.1 / high):** planning, ownership, arbitration, and final
-  review for coordinated work. A separately launched controller stays read-only.
-- **Regular worker (Sol 6.1 / high):** a complete Solo task or one independent
-  module. Retains the `prove-complex-worker` ID; Terra is no longer the default.
-- **Specialist (Astra / high):** one bounded difficult question or independent
-  risk review, read-only. It advises; it neither schedules nor approves the run.
-- **Efficient worker (Luna Max):** mechanical batches with explicit rules and
-  objective checks, not every small task. Truly small work stays Direct.
+- **Commander (Astra 6.3 / low, medium only for hard planning):** the Host
+  session itself, or a separately launched read-only `prove-controller` when the
+  Host is not Astra 6.3. Planning, ownership, arbitration, and final review.
+  The commander keeps its context thin: no bulk file reading, no full logs, no
+  implementation - delegate and require compressed evidence.
+- **Default worker (Luna / max):** bounded tasks with a clear spec and
+  objective checks - exploration, tests, mechanical batches, straightforward
+  implementation. This is the default executor; Sol is not.
+- **Escalation worker (Sol 6.2 / medium):** only after a verified Luna
+  failure or blocker with evidence. Never the first executor, however
+  complex the task looks. Retains the `prove-complex-worker` ID.
+- **Specialist (Sol 6.2 / high):** read-only review only after a Luna
+  failure or on explicit user request. It advises; it neither schedules nor
+  approves the run.
+Truly small work stays Direct with zero agents, even though Luna is cheap:
+delegation overhead is not free.
 
-Default to Sol doing useful work, not to a fixed team. Invoke Astra for a concrete
-unresolved decision, conflicting evidence, or a consequential independent review;
-not for routine sign-off. Use one bounded consultation first, then let the same
-owner continue. Choose Luna only when a batch benefits from delegation, not when
-one existing command suffices. No required ladder of failed cheaper models.
+Default to Astra 6.3 commanding, Luna executing first, and Sol only after
+a Luna failure - not to a fixed team. Run at most two workers in parallel.
+A Luna failure with evidence escalates the same bounded task to Sol once;
+do not loop Luna retries and never start with Sol because the task is large
+or complex. The Sol specialist likewise runs only after a Luna failure or
+on explicit user request. Choose delegation only when it benefits the task,
+not when one existing command suffices.
 
 One controller owns each coordinated run; the Host owns acceptance in Solo.
 The Host retains user communication,

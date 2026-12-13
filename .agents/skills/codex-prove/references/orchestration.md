@@ -52,13 +52,13 @@ Select each worker directly; no task must visit every tier:
 
 | Profile | Default | Assignment boundary |
 | --- | --- | --- |
-| controller | Sol 6.1 / high | Separate read-only coordination only for a concrete Host capability gap or an explicit request; never an identity-uncertainty fallback or extra Solo planner. |
-| complex | Sol 6.1 / high | Complete Solo task or one independent module: local planning, implementation, investigation, tests. Stable ID retained. |
-| specialist | Astra / high | Read-only advice on a named hard question, conflicting evidence, or independent risk review. No overall scheduling or final acceptance. |
-| efficient | Luna / max | Mechanical batches with explicit transformation rules, little judgment, and objective checks. |
+| controller | Astra 6.3 / low (medium for hard planning) | Separate read-only coordination only for a concrete Host capability gap or an explicit request; never an identity-uncertainty fallback or extra Solo planner. |
+| complex | Sol 6.2 / medium (after Luna failure only) | Takes over a bounded task Luna failed or blocked on, with Luna's evidence. Never the first executor. Stable ID retained. |
+| specialist | Sol 6.2 / high | Read-only review only after a Luna failure or on explicit user request. No overall scheduling or final acceptance. |
+| efficient | Luna / max (default executor) | Mechanical batches with explicit transformation rules, little judgment, and objective checks. |
 
-Use Sol for judgment-heavy work; Terra has no default assignment in this candidate.
-Astra is optional expertise, not the next stage of every task. Give it the precise
+Delegated work always starts with Luna, even judgment-heavy work; Sol runs only after a Luna failure. Terra has no default assignment.
+The Sol specialist is optional expertise, not the next stage of every task. Give it the precise
 question, competing explanations, relevant files, and a discriminating check.
 It returns findings to the current owner. Even when a hard question deserves
 Astra immediately, do not move the entire workflow there or require a cheaper

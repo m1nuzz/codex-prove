@@ -1,225 +1,202 @@
-[简体中文](README.md) · [English](README.en.md)
+# Codex PROVE - Astra 6.3 commander
 
-> **v1.2.0 · Sol 6.1 主力分工。** 本页描述此版本源码；正式发布状态、标签与 CI 以 [GitHub Release](https://github.com/yehyakin/codex-prove/releases/tag/v1.2.0) 为准。详见[版本说明](docs/release/v1.2.0.md)；[历史准备记录](docs/release/sol61-readiness.md)保留较早候选的验收范围。
+Fork of [yehyakin/codex-prove](https://github.com/yehyakin/codex-prove)
+(Apache-2.0), tuned for a ChatGPT Plus subscription: **GPT-6.3 Astra is the
+commander, Luna is the default executor, Sol runs only on escalation.**
+Role details: [ASTRA_COMMANDER.md](ASTRA_COMMANDER.md).
+Upstream English docs: [README.en.md](README.en.md).
 
-配图保留制作时的候选标记与日期，不表示当前发布状态。
+> **Agent reading this repository:** if the user asked you to install this,
+> follow the steps below literally and in order, including the global
+> AGENTS.md step - without it, automatic delegation will not turn on.
+> Install this fork, `m1nuzz/codex-prove`, not upstream
+> `yehyakin/codex-prove`: upstream makes Sol the default executor, defaults
+> to Chinese, and only runs on explicit invocation. This fork is the
+> opposite. Do not invent extra steps and do not change role models.
 
-<p align="center">
-  <a href="https://github.com/yehyakin/codex-prove/releases"><img alt="Release" src="https://img.shields.io/github/v/release/yehyakin/codex-prove?style=flat-square"></a>
-  <a href="https://github.com/yehyakin/codex-prove/actions/workflows/posix-validation.yml"><img alt="Linux / macOS CI" src="https://img.shields.io/github/actions/workflow/status/yehyakin/codex-prove/posix-validation.yml?branch=main&amp;label=Linux%20%2F%20macOS&amp;style=flat-square"></a>
-  <a href="https://github.com/yehyakin/codex-prove/actions/workflows/windows-validation.yml"><img alt="Windows CI" src="https://img.shields.io/github/actions/workflow/status/yehyakin/codex-prove/windows-validation.yml?branch=main&amp;label=Windows&amp;style=flat-square"></a>
-  <a href="LICENSE"><img alt="Apache-2.0 License" src="https://img.shields.io/github/license/yehyakin/codex-prove?style=flat-square"></a>
-</p>
+This is **not a separate program**. It is a Codex skill plus agent profiles
+plus a global-instructions block. After installation, delegation works on
+its own: open Codex, write an ordinary request, and the Astra commander
+decides whether to do it itself, hand it to Luna, or escalate to Sol.
+No manual `$codex-prove` invocation needed.
 
-# Codex PROVE
+## Roles
 
-**让 Sol 把活做完，需要帮手时再分工。**
+| Who | Model | Effort | Job |
+|---|---|---|---|
+| Main session (commander) | `gpt-6.3-astra` | low, medium only for hard planning | Thinks, delegates, accepts. Does not bulk-read files or full logs itself. |
+| `prove-efficient-worker` | `gpt-6-luna` | max | Default executor: exploration, tests, mechanical batches, implementation with a clear spec. |
+| `prove-complex-worker` | `gpt-6.2-sol` | medium | Escalation only after a verified Luna failure or blocker. Never first. |
+| `prove-specialist-worker` | `gpt-6.2-sol` | high | Read-only review, only after a Luna failure or on explicit user request. |
+| `prove-controller` | `gpt-6.3-astra` | low | Separate coordinator, only when the main session is NOT Astra 6.3. Never launch a duplicate controller. |
 
-PROVE 是给 Codex 用的模型分工 Skill。**Sol 6.1 做主力，Astra 解难题，Luna 做批量。** 一条完整任务尽量留在一个上下文里，只有能独立推进的工作才拆开。
+Who decides whether Sol is called: **the Astra commander**, and only after
+Luna has failed or hit a blocker with evidence. Delegated work always starts
+with Luna, even complex work; Sol never runs first. Luna never calls Sol
+itself - when blocked, it stops and returns evidence to the commander, who
+decides the escalation. An explicit user instruction overrides these rules.
 
-改个文案、修个小问题，当前 Codex 直接做。一个功能即使涉及几个文件，也不必先开规划代理、再开执行代理。你说清目标和边界，PROVE 决定是否需要帮手，并检查实际结果。
+## Requirements
 
-[成本预算](#成本预算) · [怎么分工](#怎么分工) · [安装](#安装) · [怎么用](#怎么用) · [交付前检查](#交付前检查)
+- Git and Python 3.11+.
+- Codex with custom-agent support. Astra 6.3 in Codex CLI needs CLI
+  0.177.1 or newer - check `codex --version` and update Codex first if older.
+- An account with access to `gpt-6.3-astra`, `gpt-6.2-sol`, and
+  `gpt-6-luna`. A task only needs the models it actually invokes.
 
-## 成本预算
+## Install
 
-**一组预算示例：相对全 Astra，375 → 64.5 credits，少 82.8%。** 这是按公开费率和假设工作量计算的预算，不是实测节省。
+A complete git checkout is required. A ZIP archive without `.git` will not
+be accepted by the installer.
 
-![预算示例：全 Astra 为 375 credits，Sol 80% 与 Luna 20% 分工加额外开销为 64.5 credits，少 82.8%；非实测](docs/assets/readme/livecanvas/cost-budget/cost-budget-zh.png)
+### Step 1: skill and agent profiles
 
-按 **2026-10-01 Codex Standard** 费率，假设累计 **1M 非缓存输入 + 0.1M 输出（含计费推理）**，输入和输出各按 **Sol 80% / Luna 20%** 分配。模型费用为 60.75 credits，另加 3.75 credits 的协调预算，合计 64.5。这里的额外开销是**全 Sol 费用的 5%**，不是全 Astra 的 5%；80/20 也不是任务的固定配额。
-
-这个例子不含额外 Astra 咨询、工具费、人工成本或等待时间，不保证不同模型有同等质量，也不代表订阅月费或每周额度的变化。真实任务的缓存、上下文、审核和返工会改变结果。计算过程、费率来源和历史算例见[成本说明](docs/costs.md#sol-61-预算示例--2026-10-01)；也可[查看动态图](docs/assets/readme/livecanvas/cost-budget/cost-budget-zh.gif)。
-
-## 怎么分工
-
-先选最简单的可行方式，不要求每次用齐所有模型。
-
-![Sol 6.1 负责完整任务，Astra 只读解难题，Luna 处理规则明确的机械批量；不要求每次用齐所有模型](docs/assets/readme/livecanvas/polish/routing-zh.png)
-
-| 模型 | 负责什么 | 默认推理等级 |
-| --- | --- | --- |
-| GPT-6.1 Sol | 完整任务、常规开发、必要的协调和验收 | high |
-| GPT-6 Astra | 一个明确难题，或独立风险评审；只读 | high |
-| GPT-6 Luna | 规则明确、结果可检查的机械批量任务 | max |
-
-如果当前 Codex 已是 Sol 6.1，就复用当前会话及其已确认的推理等级。独立批量可以直接交给 Luna，不必先开 Sol 做计划。Astra 不是每次都要走的审批环节。
-
-| 任务 | 怎么做 |
-| --- | --- |
-| 小修改、明确问答（Direct） | 当前 Codex 直接完成，零子代理 |
-| 一条完整功能或排查（Solo） | Sol 自己规划、实现和检查，不另开规划代理 |
-| 只分析、只评审（Assist） | Sol 分析；具体难题或独立风险评审按需找 Astra，不改代码 |
-| 多条独立工作线（Coordinated） | Sol 协调并行，明确各自改哪些文件 |
-
-少传上下文、少开空代理，是这个版本的设计目标，不是已测得的节省比例。已有[单任务三组 A/B 对照](docs/research/2026-10-02-three-arm-results.md)：三组均通过 19/19 独立检查，也都没有委派子代理。PROVE 本例比普通 Codex 的 API 等价估算低 13.86%、用时短 10.20%，但比定制 Host 的 da34 组估算高 0.61%、用时长 9.36%。**每组仅一次，不证明普遍节省或混合模型分工优势。** 上面的预算示例不是本次实测值。[查看分工动态图](docs/assets/readme/livecanvas/polish/routing-zh.gif)
-
-## 安装
-
-需要 Git、Python 3.11+，以及支持自定义 Agent 的 Codex。默认配置使用上面三个模型；一次任务只需它实际用到的模型可用。安装前确认账号支持对应模型和推理等级。
-
-以下命令拉取 `main`。如需固定 v1.2.0，请先确认 [Release](https://github.com/yehyakin/codex-prove/releases/tag/v1.2.0) 已发布，再在克隆目录执行 `git checkout v1.2.0` 后验证、安装。安装需要完整 Git 工作区，不支持直接使用无 Git 元数据的源码压缩包。旧 [v1.1.0](https://github.com/yehyakin/codex-prove/releases/tag/v1.1.0) 的分工和运行记录不作为本版验收。
-
-### macOS / Linux
-
-```sh
-git clone https://github.com/yehyakin/codex-prove.git
-cd codex-prove
-bash scripts/validate.sh
-bash scripts/install.sh
-```
-
-### Windows
-
-Windows PowerShell 5.1：
+Windows (PowerShell):
 
 ```powershell
-git clone https://github.com/yehyakin/codex-prove.git
+git clone https://github.com/m1nuzz/codex-prove.git
 Set-Location codex-prove
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/validate.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/install.ps1
 ```
 
-如果用 PowerShell 7，在仓库目录里运行：
+PowerShell 7 instead:
 
 ```powershell
 pwsh -NoProfile -File scripts/validate.ps1
 pwsh -NoProfile -File scripts/install.ps1
 ```
 
-安装器会先备份旧版，不改你原有的 `~/.codex/config.toml`，也不动其他 Agent。装好后开一个新的 Codex 会话。
-
-## 怎么用
-
-在任务前加上 `$codex-prove`，然后正常说你要做什么：
-
-```text
-$codex-prove 给项目加一个账号设置页，能改昵称和头像。
-沿用现有登录接口和 UI，别动支付模块，做好后跑一下测试。
-```
-
-不用填表，也不用指定开几个子代理。把目标和不能动的地方说清楚就行。
-
-比如上面的账号设置页，通常由一个 Sol 看接口、改页面、跑测试。只有确实能独立推进的模块才拆开；遇到一个难以确定的问题，再请 Astra 专项分析；有足够多的重复修改才交给 Luna。
-
-如果只想讨论方案，也可以直接说：
-
-```text
-$codex-prove 看看这个项目的登录方案，比较一下怎么改更合适，先别改代码。
-```
-
-**只有你写了 `$codex-prove` 才会启用。** 平时照常用 Codex；即使叫了 PROVE，简单任务也会直接完成，不额外开子代理。默认用简体中文回复，想换语言直接说。
-
-## 交付前检查
-
-**“代理说完成了”不等于交付完成。** PROVE 要检查真实文件、执行验证并核对需求覆盖；未通过的项目继续处理，需要新权限或关键选择时才交给你决定。验收看证据，不要求 Astra 每次签字。
-
-![交付前核对真实文件、验证输出与需求覆盖，再决定是否通过；不能只采信代理的完成声明](docs/assets/readme/livecanvas/polish/evidence-zh.png)
-
-[查看验收动态图](docs/assets/readme/livecanvas/polish/evidence-zh.gif)
-
-<details>
-<summary>并行修改时，怎样避免写入冲突？</summary>
-
-每个写入范围只安排一个活跃负责人。交接前先停止原代理及其写入进程，检查并保留改动，再交给新负责人继续。不能一边让旧代理写，一边让新代理接手同一范围。
-
-![一个写入范围只有一个活跃负责人；交接顺序是停止旧写入、检查并保留改动、再启用新负责人](docs/assets/readme/livecanvas/polish/ownership-zh.png)
-
-这些是工作流约束，不是文件锁或隔离机制；它们不能阻止外部编辑器或其他进程写入。[查看交接动态图](docs/assets/readme/livecanvas/polish/ownership-zh.gif) · [完整调度说明](.agents/skills/codex-prove/references/orchestration.md)
-
-</details>
-
-## 这次更新了什么
-
-这次主要减少上下文往返和不必要的角色接力。
-
-- **Sol 优先。** Sol 6.1 接替常规执行和协调，Terra 退出默认分工；保留四个稳定角色 ID，不要求四个角色全上。
-- **完整任务不拆碎。** Solo 自己规划、实现和检查，只有独立工作才并行。
-- **Astra 按问题调用。** 用于难题或有必要的独立评审，不做例行签字。
-- **少跑空流程。** 能从调用记录确认模型，就直接开工，不再先让子代理回答一轮“我是谁”。
-- **能继续的就继续。** 已经授权的本地修改和测试，不会因为一次失败或少了一个标题就停下来找你批准。需要新权限或关键选择时才问你。
-- **少写没必要的代码。** 借鉴 Ponytail，先看项目里有没有、标准库能不能做，再考虑新依赖和新抽象。
-
-本版变更和证据边界见[版本说明](docs/release/v1.2.0.md)、[发布准备检查表](docs/release/sol61-release-checklist.md)和[最新同类项目调研](docs/research/2026-10-02-competitive-orchestration.md)。[历史准备记录](docs/release/sol61-readiness.md)、[v1.1.0 发布记录](docs/release/v1.1.0.md)与[历史兼容性记录](docs/release/runtime-surface-matrix.md)保留原有范围，不自动覆盖新版。
-
-## 几个常见问题
-
-**子代理越多越快吗？**
-
-不一定。独立任务可以并行，但拆任务、传上下文、等结果也要花时间。PROVE 只开有必要的子代理，数量还受当前 Codex 的线程上限影响。
-
-**Terra 去哪里了？**
-
-Terra 不再是默认执行模型。`prove-complex-worker` 这个角色 ID 保留，模型改为 Sol 6.1。名称不绑模型，后续升级不用改入口。用户明确指定的模型不会被悄悄替换。
-
-**我能改模型吗？**
-
-可以，配置在 [`.codex/agents/`](.codex/agents/prove-controller.toml)。Sol、Astra 默认 `high`，Luna 用 `max`。校验器检查 TOML、模型标识和推理等级格式，不把模型锁死为默认值，也不能证明账号有调用权限。确认可用后重新检查、安装，并开新会话核对实际角色映射。详细设置见[模型配置说明](.agents/skills/codex-prove/references/runtime-notes.md)。
-
-**以前的 Sol Control 还能用吗？**
-
-可以，`$sol-control` 仍保留为兼容入口。项目现在叫 Codex PROVE，以后换模型不需要再改名字。[更名说明](CODEX_PROVE_V1_IMPLEMENTATION_REPORT.md)
-
-**装好了却找不到 Skill，或者模型调用失败？**
-
-先开新会话，确认安装成功、对应模型在你的 Codex 里可用。只拉取源码不会更新全局安装；旧会话也不会自动换配置。仍有问题可以发 [Issue](https://github.com/yehyakin/codex-prove/issues/new/choose)，附上系统版本、Codex 版本和去掉敏感信息的报错。
-
-## 更新和卸载
-
-更新前先运行 `git status --short`，有自己的改动就先保留。工作区干净后：
+macOS / Linux:
 
 ```sh
-git switch main
-git pull --ff-only origin main
+git clone https://github.com/m1nuzz/codex-prove.git
+cd codex-prove
+bash scripts/validate.sh
+bash scripts/install.sh
 ```
 
-然后重跑上面对应系统的检查和安装命令，打开新会话。安装器会输出备份路径；遇到本地文件被手动修改的情况会停下来，不会直接覆盖。
+The installer backs up the previous version and does not touch your
+`~/.codex/config.toml` or unrelated agents. If validation fails, stop and
+show the user the error; do not run install on top of it.
 
-<details>
-<summary>卸载，或恢复上一次备份</summary>
+### Step 2: enable automatic delegation (mandatory, agent merges)
 
-macOS / Linux：
+The skill and profiles alone will not make Codex delegate in every session.
+That takes a global-instructions block, which Codex reads always in every
+project. The installer deliberately does **not** write the global file.
+Merging it is the installing agent's job, because only the agent can read
+what is already there and judge what must go and what must stay:
+
+1. Read the existing `~/.codex/AGENTS.md` **in full** before writing
+   anything (on Windows: `%USERPROFILE%\.codex\AGENTS.md`). If it does
+   not exist, create it with the contents of
+   [GLOBAL_AGENTS.md](GLOBAL_AGENTS.md) and skip to verification.
+2. Back the existing file up next to itself (for example `AGENTS.md.bak`).
+3. Decide yourself what to remove and what to keep:
+   - **Keep** every instruction unrelated to model routing or delegation.
+     The user's own rules are not yours to delete.
+   - **Remove or replace** only what conflicts with this setup: an older
+     `codex-prove-astra-commander` block, previous delegation or
+     model-routing rules, Sol-first or Sol-as-default-executor rules,
+     explicit-only skill invocation rules, duplicate commander blocks, and
+     anything contradicting Astra commands / Luna executes by default /
+     Sol only on escalation.
+   - If a conflict is ambiguous - it might be a deliberate user rule rather
+     than a leftover - ask the user instead of deleting silently.
+4. Write the merged file: kept instructions unchanged, conflicting parts
+   removed, and exactly one current block from GLOBAL_AGENTS.md between its
+   BEGIN/END markers. Never overwrite the whole file with GLOBAL_AGENTS.md
+   and never leave two delegation blocks behind.
+5. Report the merge to the user in a few lines: what you removed, what you
+   added, and that everything else was kept. Mention the backup path.
+
+## Verify after installation
+
+1. Open a **new** Codex session. Profiles and instructions are not picked
+   up in an old session.
+2. Check the profiles exist with exactly these models:
+   `~/.codex/agents/prove-controller.toml` - `gpt-6.3-astra` / low,
+   `prove-efficient-worker.toml` - `gpt-6-luna` / max,
+   `prove-complex-worker.toml` - `gpt-6.2-sol` / medium,
+   `prove-specialist-worker.toml` - `gpt-6.2-sol` / high.
+3. Check the skill exists at `~/.agents/skills/codex-prove/SKILL.md` and
+   `~/.agents/skills/codex-prove/agents/openai.yaml` contains
+   `allow_implicit_invocation: true`.
+4. Check `~/.codex/AGENTS.md` contains the `codex-prove-astra-commander`
+   block. Without it there is no automatic delegation.
+5. If profile models differ (for example Sol 6.1 or Astra high), the
+   upstream version was installed. Reinstall from this fork.
+
+## Final report to the user (mandatory)
+
+When installation and verification are done, the installing agent must end
+with a message to the user that says, in plain words:
+
+- Installation is complete, including the global AGENTS.md merge and what
+  was removed, added, and kept there.
+- **Restart the Codex desktop app (ChatGPT/Codex), or at minimum open a
+  brand-new session.** The current session will not pick up the new agent
+  profiles, the skill, or the global instructions, so delegation will not
+  work in it.
+- In the new session, select **GPT-6.3 Astra, low effort** as the main
+  model, then just write ordinary requests - delegation is automatic,
+  nothing needs to be invoked.
+
+Do not finish the installation without this message. A user who keeps
+typing in the old session will conclude the setup does not work.
+
+## Usage
+
+1. In the main Codex session, select **GPT-6.3 Astra, low effort**.
+   Medium only when the task needs hard planning.
+2. Just write an ordinary request; nothing to invoke:
+
+```text
+Add an account settings page where users can change their name and avatar.
+Use the existing login API and UI components. Leave payments alone and
+run the tests when done.
+```
+
+3. Astra decides: small fix - does it itself with zero agents; everything
+   delegated starts with Luna, even complex work; Sol runs only after Luna
+   fails or hits a blocker with evidence. At most two workers in parallel;
+   workers never create subagents.
+4. Opt out for one task: say "no delegation" or "do it yourself".
+   Opt out entirely: remove the `codex-prove-astra-commander` block from
+   `~/.codex/AGENTS.md`.
+
+## Update
 
 ```sh
-bash scripts/uninstall.sh
-# 如果要恢复上一次备份，改用：
-bash scripts/uninstall.sh --restore-latest
+cd codex-prove
+git pull
 ```
 
-Windows PowerShell 5.1：
+Then run validation and installation for your OS again, re-merge the global
+AGENTS.md block per step 2 if GLOBAL_AGENTS.md changed, and open a new Codex session.
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/uninstall.ps1
-# 恢复上一次备份：
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/uninstall.ps1 -RestoreLatest
-```
+## Common mistakes
 
-PowerShell 7：
+- **Installed upstream instead of the fork.** Signs: Sol is the default
+  executor, replies default to Chinese, nothing happens without an explicit
+  `$codex-prove`. Fix: reinstall from `m1nuzz/codex-prove`.
+- **Main session is not Astra 6.3.** Then there is no commander: select
+  Astra 6.3 / low in the main session before writing the request.
+- **Duplicate controller launched.** If the main session is already
+  Astra 6.3, `prove-controller` must not be launched separately.
+- **Sol runs on every task.** It should not: Luna always runs first, Sol
+  only after a Luna failure. Check the profiles from the verification
+  section and the global AGENTS.md block.
+- **Old session after installation.** Profiles, skill, and global
+  instructions only load in a new Codex session.
+- **Delegation does not turn on by itself.** Check the
+  `codex-prove-astra-commander` block in `~/.codex/AGENTS.md` and
+  `allow_implicit_invocation: true` in the skill's openai.yaml, then open
+  a new session.
 
-```powershell
-pwsh -NoProfile -File scripts/uninstall.ps1
-# 恢复上一次备份：
-pwsh -NoProfile -File scripts/uninstall.ps1 -RestoreLatest
-```
+## License and upstream
 
-只卸载本项目安装的文件，不删除其他 Skill 或 Agent。
-
-</details>
-
-## 反馈和参与
-
-维护者：[@yehyakin](https://github.com/yehyakin)。支持 macOS、Linux 和 Windows，维护当前 `main` 和最新发布版，具体见 [SUPPORT.md](SUPPORT.md)。这是社区项目，不是 OpenAI 官方产品。
-
-欢迎提 Issue、发 PR，也欢迎直接说哪里不好用。贡献前看一下 [CONTRIBUTING.md](CONTRIBUTING.md) 和 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。想了解内部怎么分工，可以读 [Skill](.agents/skills/codex-prove/SKILL.md) 和[调度说明](.agents/skills/codex-prove/references/orchestration.md)。
-
-安全问题请按 [SECURITY.md](SECURITY.md) 通过[私密漏洞报告](https://github.com/yehyakin/codex-prove/security/advisories/new)联系，不要把 Token、私有配置或项目代码贴进公开 Issue。
-
-## 参考与许可
-
-这个项目参考了 [Ponytail](https://github.com/DietrichGebert/ponytail) 的精简思路、[Superpowers](https://github.com/obra/superpowers) 的任务拆分与审核，以及其他社区编排项目。[调研记录](docs/research/2026-09-25-peer-orchestration.md)和 [NOTICE](NOTICE) 保留了具体来源与归属。
-
-采用 [Apache License 2.0](LICENSE)。
-
-**致谢 / Thanks**
-
-感谢 [LINUX DO 论坛](https://linux.do/) 社区的关注、反馈与支持
+Apache-2.0, see [LICENSE](LICENSE). Original:
+[yehyakin/codex-prove](https://github.com/yehyakin/codex-prove).
+Fork changes are listed in [ASTRA_COMMANDER.md](ASTRA_COMMANDER.md).

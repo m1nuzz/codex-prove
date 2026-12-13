@@ -1,6 +1,6 @@
 interface:
   display_name: "Codex PROVE"
-  short_description: "Sol-first work, agents only where they help."
-  default_prompt: "使用 $codex-prove 完成这项任务，能直接做就直接做，需要分工时再开子代理。"
+  short_description: "Astra 6.3 commands, Luna executes, Sol escalates."
+  default_prompt: "Do this task: Astra 6.3 commands, Luna executes by default, Sol only on escalation. Small work stays direct with zero agents."
 policy:
-  allow_implicit_invocation: false
+  allow_implicit_invocation: true
