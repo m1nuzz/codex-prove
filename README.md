@@ -7,12 +7,22 @@ Role details: [ASTRA_COMMANDER.md](ASTRA_COMMANDER.md).
 Upstream English docs: [README.en.md](README.en.md).
 
 > **Agent reading this repository:** if the user asked you to install this,
-> follow the steps below literally and in order, including the global
-> AGENTS.md step - without it, automatic delegation will not turn on.
-> Install this fork, `m1nuzz/codex-prove`, not upstream
-> `yehyakin/codex-prove`: upstream makes Sol the default executor, defaults
-> to Chinese, and only runs on explicit invocation. This fork is the
-> opposite. Do not invent extra steps and do not change role models.
+> **first ask the user which scope they want** - unless they already said:
+>
+> 1. **Global** - for all Codex chats and projects on this machine: skill
+>    and agent profiles go to the home folders, and the delegation block is
+>    merged into the global `~/.codex/AGENTS.md`.
+> 2. **Project-local** - only for one project: skill and agent profiles go
+>    inside that project, the delegation block is merged into the project's
+>    own `AGENTS.md`, and global files are not touched.
+>
+> Do not assume a scope and do not start installing before the user
+> answers. Then follow the steps below literally and in order for the
+> chosen scope, including the AGENTS.md merge step - without it, automatic
+> delegation will not turn on. Install this fork, `m1nuzz/codex-prove`, not
+> upstream `yehyakin/codex-prove`: upstream makes Sol the default executor,
+> defaults to Chinese, and only runs on explicit invocation. This fork is
+> the opposite. Do not invent extra steps and do not change role models.
 
 This is **not a separate program**. It is a Codex skill plus agent profiles
 plus a global-instructions block. After installation, delegation works on
@@ -49,6 +59,12 @@ escalation. An explicit user instruction overrides these rules.
   `gpt-6-luna`. A task only needs the models it actually invokes.
 
 ## Install
+
+**Scope first.** If the user has not already chosen, ask before installing:
+global (all Codex chats and projects on this machine) or project-local
+(only one project, global files untouched). Wait for the answer; never
+assume. The steps below are the global variant. For project-local, use the
+project-local variant after step 2 instead.
 
 A complete git checkout is required. A ZIP archive without `.git` will not
 be accepted by the installer.
@@ -120,6 +136,27 @@ evidence; it does not inspect or edit the global file itself:
    file with GLOBAL_AGENTS.md and never leave two delegation blocks behind.
 5. Report the merge to the user in a few lines: what you removed, what you
    added, and that everything else was kept. Mention the backup path.
+
+### Project-local variant (only when the user chose one project)
+
+Do not run the installer scripts - they install globally. Instead, from a
+clone of this fork, a Luna worker copies into the target project:
+
+1. `.agents/skills/codex-prove/` -> `<project>/.agents/skills/codex-prove/`
+   and `.agents/skills/sol-control/` -> `<project>/.agents/skills/sol-control/`
+2. `.codex/agents/prove-*.toml` -> `<project>/.codex/agents/`
+3. Merge the GLOBAL_AGENTS.md block into `<project>/AGENTS.md` with exactly
+   the same judgment as step 2 above: read the existing file in full,
+   back it up, keep unrelated user instructions, remove only conflicting
+   delegation/routing rules, ask on ambiguity, report the merge. Create
+   `<project>/AGENTS.md` with the block if it does not exist.
+4. Touch nothing global: no `~/.codex/AGENTS.md`, no home skill or agent
+   folders.
+5. Verify the copied profile models and exactly one
+   `codex-prove-astra-commander` block in `<project>/AGENTS.md`, then tell
+   the user to restart Codex or open a new session **in that project** and
+   select GPT-6.3 Astra, low effort. Delegation then works only in that
+   project; other chats are unchanged.
 
 ## Verify after installation
 
