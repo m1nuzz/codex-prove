@@ -1,11 +1,10 @@
-[简体中文](README.md) · [English](README.en.md)
+[Main README](README.md) · [English upstream docs](README.en.md)
 
-> **Fork: Astra 6.3 commander routing** (see [ASTRA_COMMANDER.md](ASTRA_COMMANDER.md)). Upstream v1.2.0 was Sol 6.1-first routing. This page describes this source version. Publication status, tag and CI are recorded in the [GitHub Release](https://github.com/yehyakin/codex-prove/releases/tag/v1.2.0). See the [version notes](docs/release/v1.2.0.md); the [historical preparation record](docs/release/sol61-readiness.md) retains the scope of earlier candidate checks.
+> **Fork: Astra 6.3 commander routing** (see [ASTRA_COMMANDER.md](ASTRA_COMMANDER.md) and the [main README](README.md)). Upstream was Sol-first routing; this fork has no releases or tags - install from `main` only. Historical upstream notes under `docs/` retain their original scope.
 
 Illustrations retain their dated candidate labels, not the current publication status.
 
 <p align="center">
-  <a href="https://github.com/yehyakin/codex-prove/releases"><img alt="Release" src="https://img.shields.io/github/v/release/yehyakin/codex-prove?style=flat-square"></a>
   <a href="https://github.com/yehyakin/codex-prove/actions/workflows/posix-validation.yml"><img alt="Linux / macOS CI" src="https://img.shields.io/github/actions/workflow/status/yehyakin/codex-prove/posix-validation.yml?branch=main&amp;label=Linux%20%2F%20macOS&amp;style=flat-square"></a>
   <a href="https://github.com/yehyakin/codex-prove/actions/workflows/windows-validation.yml"><img alt="Windows CI" src="https://img.shields.io/github/actions/workflow/status/yehyakin/codex-prove/windows-validation.yml?branch=main&amp;label=Windows&amp;style=flat-square"></a>
   <a href="LICENSE"><img alt="Apache-2.0 License" src="https://img.shields.io/github/license/yehyakin/codex-prove?style=flat-square"></a>
@@ -40,7 +39,7 @@ This example excludes additional Astra consultation, tool fees, human effort, an
 Use only the roles needed for the task. A request needing no workspace action
 or exploration can be answered from information already supplied.
 
-![Sol 6.1 completes cohesive tasks, Astra advises on hard questions read-only, and Luna handles rule-based batches; not every task needs every model](docs/assets/readme/livecanvas/polish/routing-en.png)
+![Upstream illustration with dated labels; current fork routing is Astra 6.3 commanding, Luna executing first, Sol only after a Luna failure](docs/assets/readme/livecanvas/polish/routing-en.png)
 
 | Role | What it does | Default effort |
 | --- | --- | --- |
@@ -65,7 +64,7 @@ Less context transfer and fewer unnecessary agents are design goals, not measure
 
 You need Git, Python 3.11+, and Codex with custom-agent support. The defaults use the three models above; a task needs only the models it actually invokes. Check account availability and supported effort settings before installation.
 
-These commands fetch `main`. To pin v1.2.0, first confirm that its [Release](https://github.com/yehyakin/codex-prove/releases/tag/v1.2.0) is published, then run `git checkout v1.2.0` in the clone before validation and installation. A complete Git checkout is required; source archives without Git metadata are not supported direct-install inputs. The old [v1.1.0](https://github.com/yehyakin/codex-prove/releases/tag/v1.1.0) routing and runtime records do not validate this version.
+These commands fetch `main`. This fork has no releases or tags: never pin or check out an upstream release tag, which carries the old Sol-first routing. A complete Git checkout is required; source archives without Git metadata are not supported direct-install inputs.
 
 If an AI agent performs installation or update, assign validation, installer
 commands, and verification to a Luna worker. The main session coordinates and
@@ -179,11 +178,11 @@ No. Independent tasks can run in parallel, but splitting work, passing context, 
 
 **Where did Terra go?**
 
-Terra is no longer the default execution model. The `prove-complex-worker` role ID stays, now selecting Sol 6.1. Role names do not bind the project to a model. An explicitly requested model is never silently replaced.
+Terra is gone from this fork. Luna executes first; the `prove-complex-worker` role ID stays, now selecting Sol 6.2 only after a Luna failure or blocker. An explicitly requested model is never silently replaced.
 
 **Can I change the models?**
 
-Yes. The profiles are in [`.codex/agents/`](.codex/agents/prove-controller.toml). Sol and Astra default to `high`; Luna uses `max`. Validation checks TOML, model identifier syntax, and effort values without locking models to the defaults. It cannot prove account availability. Check that first, then validate, reinstall, and inspect the actual role mapping in a new session. See the [model configuration notes](.agents/skills/codex-prove/references/runtime-notes.md).
+Yes. The profiles are in [`.codex/agents/`](.codex/agents/prove-controller.toml). Defaults: Astra 6.3 `low`, Luna `max`, Sol 6.2 `medium` (escalation) and `high` (read-only review). Validation checks TOML, model identifier syntax, and effort values without locking models to the defaults. It cannot prove account availability. Check that first, then validate, reinstall, and inspect the actual role mapping in a new session. See the [model configuration notes](.agents/skills/codex-prove/references/runtime-notes.md).
 
 **Does the old Sol Control command still work?**
 

@@ -121,10 +121,10 @@ authorization. A model error, quota limit, or capacity queue is not permission
 for a hidden fallback or unlimited paid retries.
 
 Check only profiles needed by the task; lack of Sol or Luna need not block a
-Sol-only task. Sol 6.1 not being available means its launch remains unavailable,
+Sol-only task. Sol 6.2 not being available means its launch remains unavailable,
 not that a similarly named older Sol passed. Local TOML parsing and a simulated
 route are not live-model validation. Do not edit global model/provider settings
-to force availability. For API-based runtimes, Sol 6.1 tool calling requires
+to force availability. For API-based runtimes, Sol 6.2 tool calling requires
 Responses support; a text-only model listing is insufficient.
 
 Repair non-security omissions from existing evidence without repeated user
