@@ -50,9 +50,11 @@ def frontmatter(path: Path) -> dict[str, str]:
 canonical = root / ".agents/skills/codex-prove"
 skill_path = canonical / "SKILL.md"
 skill_meta = frontmatter(skill_path)
-if skill_meta["name"] != "codex-prove" or "$codex-prove" not in skill_meta["description"]:
+if skill_meta["name"] != "codex-prove":
     stop()
-if not skill_meta["description"].startswith("Use only when"):
+if not skill_meta["description"].startswith("Use automatically"):
+    stop()
+if "Every execution task is delegated" not in skill_meta["description"]:
     stop()
 
 compat = root / ".agents/skills/sol-control"
@@ -63,13 +65,17 @@ if compat_meta["name"] != "sol-control" or "$sol-control" not in compat_meta["de
 skill_text = text(skill_path)
 contract_text = text(canonical / "references/orchestration.md")
 runtime_text = text(canonical / "references/runtime-notes.md")
-combined = "\n".join((skill_text, contract_text, runtime_text))
+global_text = text(root / "GLOBAL_AGENTS.md")
+combined = "\n".join((skill_text, contract_text, runtime_text, global_text))
 for marker in (
     "Planning", "Routing", "Ownership", "Verification", "Evidence",
-    "ordinary small work stays", "explicit", "Requirement ID", "write_scope",
+    "Main session is orchestration-only", "Delegate every execution task",
+    "explicit", "Requirement ID", "write_scope",
     "one owner", "live capacity", "Native Nested", "Compatibility",
     "fork_turns=\"none\"", "Fail Closed", "PASS | FIX | BLOCKED",
-    "verify the verifier", "result-only", "resume packet",
+    "Evaluate the verifier", "result-only", "resume packet",
+    "Delegated work always starts with Luna", "At most two workers in parallel",
+    "Evaluate candidate-bound worker evidence",
     "prove-controller", "prove-complex-worker", "prove-efficient-worker",
     "prove-specialist-worker",
 ):
@@ -77,7 +83,7 @@ for marker in (
         stop()
 
 openai_text = text(canonical / "agents/openai.yaml")
-if "$codex-prove" not in openai_text or not re.search(r"(?m)^\s*allow_implicit_invocation:\s*false\s*$", openai_text):
+if "$codex-prove" not in openai_text or not re.search(r"(?m)^\s*allow_implicit_invocation:\s*true\s*$", openai_text):
     stop()
 compat_text = text(compat / "SKILL.md") + "\n" + text(compat / "agents/openai.yaml")
 if "$sol-control" not in compat_text or "$codex-prove" not in compat_text:

@@ -55,6 +55,7 @@ $requiredFiles = @(
     ".agents/skills/codex-prove/references/orchestration.md",
     ".agents/skills/codex-prove/references/runtime-notes.md",
     ".agents/skills/codex-prove/references/ponytail-license.txt",
+    "GLOBAL_AGENTS.md",
     ".agents/skills/sol-control/SKILL.md",
     ".agents/skills/sol-control/agents/openai.yaml",
     ".codex/agents/prove-controller.toml",
@@ -112,7 +113,7 @@ foreach ($relative in @(
 $skillPath = Join-Path $repoRoot ".agents/skills/codex-prove/SKILL.md"
 $skillMeta = Get-Frontmatter $skillPath
 Assert-Condition ($skillMeta.name -eq "codex-prove") "canonical Skill name is invalid"
-Assert-Condition ($skillMeta.description.StartsWith("Use only when") -and $skillMeta.description.Contains('$codex-prove')) "canonical Skill description is invalid"
+Assert-Condition ($skillMeta.description.StartsWith("Use automatically") -and $skillMeta.description.Contains("Every execution task is delegated")) "canonical Skill description is invalid"
 
 $compatSkillPath = Join-Path $repoRoot ".agents/skills/sol-control/SKILL.md"
 $compatMeta = Get-Frontmatter $compatSkillPath
@@ -121,14 +122,21 @@ Assert-Condition ($compatMeta.name -eq "sol-control" -and $compatMeta.descriptio
 $skillText = Get-Text $skillPath
 $contractText = Get-Text (Join-Path $repoRoot ".agents/skills/codex-prove/references/orchestration.md")
 $runtimeText = Get-Text (Join-Path $repoRoot ".agents/skills/codex-prove/references/runtime-notes.md")
-$combined = $skillText + "`n" + $contractText + "`n" + $runtimeText
+$globalText = Get-Text (Join-Path $repoRoot "GLOBAL_AGENTS.md")
+$combined = $skillText + "`n" + $contractText + "`n" + $runtimeText + "`n" + $globalText
 foreach ($marker in @(
     "Planning", "Routing", "Ownership", "Verification", "Evidence",
     "Requirement ID", "one owner", "Native Nested", "Compatibility",
     'fork_turns="none"', "Fail Closed", "PASS | FIX | BLOCKED",
-    "prove-controller", "prove-complex-worker", "prove-efficient-worker", "prove-specialist-worker"
+    "prove-controller", "prove-complex-worker", "prove-efficient-worker", "prove-specialist-worker",
+    "Main session is orchestration-only", "Delegate every execution task",
+    "delegated work always starts with Luna", "At most two workers in parallel",
+    "Evaluate candidate-bound worker evidence"
 )) {
     Assert-Condition ($combined.IndexOf($marker, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) "orchestration contract is missing: $marker"
+}
+foreach ($forbidden in @("Small fixes, clear answers, and deterministic commands: do them yourself", "Verify real files, diffs, and check results before accepting")) {
+    Assert-Condition ($combined.IndexOf($forbidden, [System.StringComparison]::OrdinalIgnoreCase) -lt 0) "conflicting direct-execution rule remains: $forbidden"
 }
 
 $openaiText = Get-Text (Join-Path $repoRoot ".agents/skills/codex-prove/agents/openai.yaml")
@@ -138,7 +146,7 @@ foreach ($pattern in @(
     '(?m)^\s{2}short_description:\s*"[^"\r\n]{25,64}"\s*$',
     '(?m)^\s{2}default_prompt:\s*".*\$codex-prove.*"\s*$',
     '(?m)^policy:\s*$',
-    '(?m)^\s{2}allow_implicit_invocation:\s*false\s*$'
+    '(?m)^\s{2}allow_implicit_invocation:\s*true\s*$'
 )) {
     Assert-Regex $openaiText $pattern "canonical openai.yaml is invalid"
 }

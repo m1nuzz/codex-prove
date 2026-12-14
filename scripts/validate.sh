@@ -9,6 +9,7 @@ SKILL_FILE="$SKILL_ROOT/SKILL.md"
 OPENAI_FILE="$SKILL_ROOT/agents/openai.yaml"
 CONTRACT_FILE="$SKILL_ROOT/references/orchestration.md"
 RUNTIME_FILE="$SKILL_ROOT/references/runtime-notes.md"
+GLOBAL_POLICY_FILE="$ROOT_DIR/GLOBAL_AGENTS.md"
 COMPAT_ROOT="$ROOT_DIR/.agents/skills/sol-control"
 COMPAT_SKILL_FILE="$COMPAT_ROOT/SKILL.md"
 COMPAT_OPENAI_FILE="$COMPAT_ROOT/agents/openai.yaml"
@@ -32,6 +33,7 @@ required_files=(
   ".agents/skills/codex-prove/references/orchestration.md"
   ".agents/skills/codex-prove/references/runtime-notes.md"
   ".agents/skills/codex-prove/references/ponytail-license.txt"
+  "GLOBAL_AGENTS.md"
   ".agents/skills/sol-control/SKILL.md"
   ".agents/skills/sol-control/agents/openai.yaml"
   ".codex/agents/prove-controller.toml"
@@ -124,11 +126,12 @@ end
 
 canonical = frontmatter(paths[0])
 raise unless canonical == {"name" => "codex-prove", "description" => canonical["description"]}
-raise unless canonical["description"].include?("$codex-prove")
+raise unless canonical["description"].start_with?("Use automatically")
+raise unless canonical["description"].include?("Every execution task is delegated")
 
 openai = load_yaml(File.read(paths[1], encoding: "UTF-8"))
 raise unless openai.dig("interface", "default_prompt").include?("$codex-prove")
-raise unless openai.dig("policy", "allow_implicit_invocation") == false
+raise unless openai.dig("policy", "allow_implicit_invocation") == true
 
 compat = frontmatter(paths[2])
 raise unless compat["name"] == "sol-control" && compat["description"].include?("$sol-control")
@@ -141,6 +144,22 @@ RUBY
 else
   printf 'YAML parser: Ruby unavailable; deterministic structural checks used\n'
 fi
+
+for marker in \
+  "Main session is orchestration-only" \
+  "Delegate every execution task" \
+  "Delegated work always starts with Luna" \
+  "At most two workers in parallel" \
+  "Evaluate candidate-bound worker evidence"; do
+  grep -Fq "$marker" "$GLOBAL_POLICY_FILE" || fail "global policy is missing: $marker"
+done
+for forbidden in \
+  "Small fixes, clear answers, and deterministic commands: do them yourself" \
+  "Verify real files, diffs, and check results before accepting"; do
+  if grep -Fq "$forbidden" "$GLOBAL_POLICY_FILE"; then
+    fail "conflicting direct-execution rule remains: $forbidden"
+  fi
+done
 
 for shell_script in "$SCRIPT_DIR/install.sh" "$SCRIPT_DIR/validate.sh" "$SCRIPT_DIR/uninstall.sh" "$SCRIPT_DIR/test.sh"; do
   bash -n "$shell_script" >/dev/null 2>&1 || fail "Bash syntax validation failed: $(basename "$shell_script")"
