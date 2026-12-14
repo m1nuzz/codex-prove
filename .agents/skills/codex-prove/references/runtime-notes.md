@@ -1,6 +1,7 @@
 # Runtime selection and recovery
 
-Read only for agent launch or a runtime problem. Direct work needs no agent proof.
+Read for agent launch or a runtime problem. A response-only request needs no
+worker; every task requiring execution or project exploration is delegated.
 The Host owns authority; runtime capability is not permission.
 
 The source profiles are `.codex/agents/prove-controller.toml`,
@@ -40,8 +41,8 @@ child profiles, model self-description, user-config defaults, or another session
 receipt. Do not copy Host-only identity metadata into a child's identity claim.
 
 If identity is unavailable, state unknown once and use the capable current Host
-for Solo work or coordination unless an explicit model requirement prevents it.
-Do not launch a controller just to resolve identity uncertainty, inspect broad
+for planning or coordination unless an explicit model requirement prevents it.
+Assign execution to Luna. Do not launch a controller just to resolve identity uncertainty, inspect broad
 session histories, or add identity-only turns. Exact-model or independent-review
 requirements still need their own valid selection/evidence; uncertainty does not
 satisfy them. This preserves work without claiming an unobserved Sol profile ran.
@@ -52,13 +53,14 @@ Reuse its authoritatively known, supported user-selected effort; the child
 profile's default is not a reason to reset the Host or spawn a duplicate
 controller.
 Record the actual Host settings, not an exact-profile launch if they differ.
-An explicit requested model/effort still takes precedence. A Host that implements
-does not become an independent reviewer of its own work.
+An explicit requested model/effort still takes precedence. The Host does not
+implement or directly inspect the candidate; it evaluates worker evidence.
 
-On a known different Host, a worthwhile Solo handoff gives one
-`prove-complex-worker` the whole bounded task and the Host accepts it; a mechanical
-batch may go to Luna alone. Unknown identity alone does not justify that handoff.
-Assist uses the Astra 6.3 Host or a read-only Sol specialist. Only Coordinated may
+Every execution task goes to Luna first, even on a known different Host. After
+a verified Luna failure, the same bounded task may go to `prove-complex-worker`.
+Unknown identity alone does not justify a controller. Assist answers from
+supplied evidence or delegates project exploration to Luna; the Sol specialist
+is used only after a Luna failure or explicit request. Only Coordinated may
 need a separate controller, for a concrete capability gap or an explicit request,
 not merely a different or unknown Host model. A worker never gains
 subagent permission just because its model is also used for the controller.
@@ -96,8 +98,9 @@ on the Host: live parent overrides may take precedence, including in the CLI.
 Record any broader capability and keep work inside its authorized operational
 scope without calling that scope enforced isolation.
 
-For reversible local work, inspect actual paths and diffs and preserve user edits.
-Do not claim net-change snapshots prove zero writes or process quiescence.
+For reversible local work, the assigned worker inspects its paths and diffs and
+preserves user edits; the Host evaluates concise reports. Do not claim net-change
+snapshots prove zero writes or process quiescence.
 When an enforceable boundary is necessary for destructive, production, credential,
 privacy-sensitive, or irreversible work, do not launch with a weaker boundary.
 A worker cannot acquire permission the Host lacks. Never route around a denied
@@ -111,10 +114,11 @@ execution or launch under an unproved identity. Correct the selection or explain
 the real capability gap. If the user requires that exact model or an independent
 review, keep that requirement blocked until it can be met.
 
-Where the task permits it, disclose a Direct/Host continuation instead of claiming
-the unavailable profile ran. Such a change cannot satisfy an explicit exact-model
-requirement or widen authorization. A model error, quota limit, or capacity queue
-is not permission for a hidden fallback or unlimited paid retries.
+If a worker profile is unavailable, disclose the execution limit instead of
+continuing the task directly in the Host session or claiming the profile ran.
+Such a change cannot satisfy an explicit exact-model requirement or widen
+authorization. A model error, quota limit, or capacity queue is not permission
+for a hidden fallback or unlimited paid retries.
 
 Check only profiles needed by the task; lack of Sol or Luna need not block a
 Sol-only task. Sol 6.1 not being available means its launch remains unavailable,

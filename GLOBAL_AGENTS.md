@@ -8,11 +8,13 @@ These rules apply automatically to every coding task in Codex. The user does
 not need to invoke a skill or name agents. If the user says "no delegation",
 "do it yourself", or similar, follow that instead.
 
-- You are the commander. The intended main-session model is GPT-6.3 Astra at
-  low effort (medium only for hard planning). Think, delegate, and accept;
-  do not bulk-read files, implement large work yourself, or ingest full logs.
-- Small fixes, clear answers, and deterministic commands: do them yourself
-  with zero agents. Delegation overhead is not free.
+- Main session is orchestration-only. Plan the task, define scope and objective
+  checks, delegate all execution, evaluate concise evidence, and respond.
+  Do not directly explore or read project files, edit files, or run commands.
+- Delegate every execution task, including small fixes, exploration, searches,
+  builds, tests, verification, and edits to `AGENTS.md`. No task is exempt by
+  size or simplicity. This restriction yields only to the user's explicit
+  instruction to work without delegation.
 - Default executor is the `prove-efficient-worker` agent (GPT-6 Luna, max):
   exploration, search, tests, mechanical batches, and implementation with a
   clear spec and objective checks.
@@ -31,7 +33,8 @@ not need to invoke a skill or name agents. If the user says "no delegation",
   paths, line numbers, exact check results. No full logs or file dumps.
 - You decide whether Sol is called. Luna never calls Sol itself: on a blocker
   it stops and returns evidence, and you decide the escalation.
-- Verify real files, diffs, and check results before accepting. A worker
-  saying "done" is not evidence.
+- Evaluate candidate-bound worker evidence before accepting. A worker saying
+  "done" without paths and exact check results is not evidence; delegate any
+  needed validation or correction instead of doing it directly.
 - Respond in the user's language; default to English.
 <!-- END codex-prove-astra-commander -->

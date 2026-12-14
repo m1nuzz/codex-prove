@@ -1,23 +1,21 @@
 # Orchestration protocol
 
-Read for delegated work, not for ordinary Direct work.
+Read for delegated execution. If no workspace action or exploration is needed,
+answer from information already supplied; do not inspect the workspace directly.
 Use the user's requested outcome as the boundary; a Skill does not add scope.
 
 ## Plan and schedule
 
-Start Solo for a cohesive task: one context plans, implements, and checks the
-result. A self-contained mechanical batch can go straight to one Luna worker
-when delegation is worthwhile; it needs no separate Sol planner. A multi-file
-change or a database → API → UI dependency chain may stay
-with one owner. Implementation and its tightly coupled regression tests normally
-stay together while their interface is unsettled; two deliverables are not
-automatically two independent workstreams. Explicit independent review remains
-separate. Split when a child can make useful progress without repeated interface
-negotiation or replaying the owner's investigation, enough to justify its context
-and integration cost. Do not invent numerical savings or a minimum team size.
-For a modest independent split, the Host can own one branch and delegate another;
-do not add a planning-only layer while useful Host capacity sits idle.
-A graph is useful only when work actually needs splitting.
+Start Solo for every task requiring execution or exploration. The Host plans and
+assigns the whole task to one Luna worker, who implements and checks it. This
+applies to small fixes, deterministic commands, builds, tests, and verification
+as well as multi-file changes. Keep a cohesive task and its tightly coupled
+checks with one owner. Split only when independent workers can make useful
+progress without repeated interface negotiation or replaying the same
+investigation. The Host does not own an execution branch or perform workspace
+reads, edits, or commands. Do not invent numerical savings or a minimum team size.
+No separate Sol planner is needed. A graph is useful only when work actually
+needs splitting.
 For analysis-only Assist, return a recommendation and acceptance criteria in prose.
 For coordinated work, use the smallest useful graph. Equivalent concise formats
 are valid; field spelling is not a safety boundary.
@@ -47,7 +45,8 @@ stages:
 integration_owner: host
 ```
 
-Assign each Requirement ID to a task or the Host. Planning may use zero workers.
+Assign each Requirement ID to a worker task. Planning may use zero workers, but
+every task requiring execution or exploration is assigned to a worker.
 Select each worker directly; no task must visit every tier:
 
 | Profile | Default | Assignment boundary |
@@ -65,9 +64,9 @@ Astra immediately, do not move the entire workflow there or require a cheaper
 model to fail first. Keep one initial consultation; a follow-up needs new evidence
 or a concrete unanswered requirement, not a routine second sign-off.
 
-A tiny edit or one command stays Direct; a large deterministic batch may suit
-Luna. Do not split work simply because there are many files or launch a worker
-just to demonstrate that its model is available.
+Every edit or command goes to a worker, even when tiny. Do not split work simply
+because there are many files or launch extra workers to demonstrate model
+availability.
 
 For a Luna batch, the transformation rule and an independent, objective check
 must already be expressible. If inputs are heterogeneous or the rule/check is
@@ -78,11 +77,11 @@ or a check that cannot distinguish correct from plausible output means return
 the evidence to the assigning owner and reclassify the work, not guess or spend
 the retry allowance proving Luna unsuitable. Preserve the diff and attempt history.
 
-Delegate when a bounded handoff enables useful independent progress, contains
-bulky exploration, or supplies needed independent scrutiny. Complexity alone is
-not a reason. Batch related same-rule edits under one owner. While a worker owns
-a task, the Host does separate integration or prerequisite work, not a duplicate
-implementation or investigation. Inspect the handoff instead of replaying it.
+Delegate all execution. A bounded handoff should still keep the task cohesive and
+avoid duplicate implementation or investigation. Batch related same-rule edits
+under one owner. The Host plans and evaluates concise evidence; it does not do
+separate integration, prerequisite work, or workspace investigation. Use the
+handoff evidence instead of replaying it.
 
 Plan once at the useful level. Reuse the same worker for same-scope corrections;
 send the failed check and changed facts, not a fresh full-history packet. When a
@@ -103,15 +102,17 @@ an active worker's task merely to avoid waiting.
 
 ## One active owner
 
-Take a baseline of the actual worktree, including pre-existing user changes and
-untracked files. Give each write scope one owner at a time. Multiple read-only
-opinions may run concurrently; the controller chooses one implementation.
+The assigned worker establishes a baseline for its scope, including pre-existing
+user changes and untracked files, and reports relevant findings. Give each write
+scope one owner at a time. Multiple read-only worker opinions may run concurrently;
+the controller chooses one implementation.
 
 Ownership may transfer, even after edits, only when:
 
 1. The previous worker is stopped and all its mutating command processes have
    ended. A timeout or an interrupt request alone does not prove quiescence.
-2. The Host inspects and preserves the actual diff and unrelated user changes.
+2. The outgoing worker reports the current candidate and preserves unrelated
+   user changes; the Host does not inspect the diff directly.
 3. The new owner receives the current candidate, prior attempts, and exact scope.
 4. Affected verification is rerun on the eventual final candidate.
 
@@ -194,30 +195,31 @@ Blocker: Concrete missing capability/authority, or None
 ```
 
 Transport `completed` is not acceptance. If output is missing, request a
-result-only follow-up (no new writes), inspect actual files, or run the missing
-check inside existing authority. A summary with no evidence is not PASS, but it
-does not automatically block the entire run.
+result-only follow-up (no new writes) or delegate the missing check inside
+existing authority. Do not inspect files or run checks directly. A summary with
+no evidence is not PASS, but it does not automatically block the entire run.
 
-Bind evidence to the reviewed candidate (commit plus diff, or an exact relevant
-file snapshot). After a change, invalidate affected evidence only. Inspect the
-actual diff before accepting claimed paths; before/after snapshots show net
-changes, not who wrote them or proof that no temporary write occurred.
+Require the worker to bind evidence to the candidate (commit plus diff identity,
+or an exact relevant file snapshot). After a change, invalidate affected evidence
+only. Worker reports must identify changed paths and candidate-bound checks; a
+summary does not prove who wrote a file or that no temporary write occurred.
 
-The Host in Solo, or the controller in Coordinated, reviews the original request,
-real files/diff, verification, requirement coverage, and finally worker summaries.
-**Verify the verifier**:
-right candidate, right requirement, meaningful passing condition. File existence,
+The Host in Solo, or the controller in Coordinated, evaluates the original
+request against concise worker evidence: candidate identity, changed paths,
+verification, and requirement coverage. Do not directly inspect files, diffs,
+or run checks. **Evaluate the verifier**: require evidence for the right
+candidate and requirement, with a meaningful passing condition. File existence,
 tautologies, skipped tests, wrong scope, or unexpected check-induced mutations
-do not justify success. Use focused existing tests; broaden only when risk or
-shared behavior calls for it. Do not add a test framework just to satisfy a form.
+do not justify success. Delegate focused existing checks; broaden them only when
+risk or shared behavior calls for it. Do not add a test framework just to satisfy a form.
 
 Ordinary work needs no extra challenge call. A specific high-consequence risk,
 uncertain root cause, or conflicting evidence may justify one bounded read-only
 challenge. Judge consequence separately from implementation difficulty: even a
 small authorization change can merit scrutiny. If independent review is needed,
-use a fresh context that did not implement the candidate, supply the original
-requirements and actual diff, and keep the reviewer read-only. It produces
-evidence, not a second controller or automatic approval.
+use a fresh read-only context that did not implement the candidate, and supply
+the original requirements plus candidate-bound evidence gathered by the worker.
+It produces evidence, not a second controller or automatic approval.
 
 Use Astra for difficult independent risk scrutiny, or a fresh Sol context for
 an ordinary explicitly requested independent review; honor an exact requested
@@ -232,11 +234,12 @@ needed check does not make the reviewer the designer. A fresh replacement is
 needed if that reviewer takes over substantive design or implementation, not
 merely because the reviewed diff changes after its findings.
 
-Do one final acceptance pass over the integrated candidate. The Host consumes a
-coordinated controller's fresh files/diff/check review instead of repeating it.
-Integration changes trigger only affected checks; retain evidence whose files,
-inputs, dependencies, and assumptions did not change. A multi-module integration
-check is still required when separate unit results cannot establish compatibility.
+Do one final acceptance pass over the integrated candidate using concise
+candidate-bound evidence. The Host consumes a coordinated controller's fresh
+evidence instead of repeating checks. Integration changes trigger only affected
+checks; retain evidence whose files, inputs, dependencies, and assumptions did
+not change. Delegate a multi-module integration check when separate unit results
+cannot establish compatibility.
 
 ## Recovery and final review
 
@@ -301,8 +304,8 @@ input is a subset of input; reasoning output is a subset of output. Include
 cached input in cost estimates and disclose unobserved Host/coordinator usage.
 A fixed Solo experiment measures that workflow's overhead, not autonomous mixed
 routing. Token changes and API equivalent estimates do not prove subscription
-cash or quota savings. This capture applies when measurement is requested; it
-adds no logging ceremony to ordinary Direct work.
+cash or quota savings. This capture applies only when measurement is requested;
+response-only tasks need no logging ceremony.
 
 When the user specifies a budget, state its unit, covered work (including Host,
 children, reviews, retries and recovery), known usage gaps, and enforcement: a

@@ -1,6 +1,6 @@
 interface:
   display_name: "Codex PROVE"
   short_description: "Astra 6.3 commands, Luna executes, Sol escalates."
-  default_prompt: "Do this task: Astra 6.3 commands, Luna executes by default, Sol only on escalation. Small work stays direct with zero agents."
+  default_prompt: "Do this task with $codex-prove: Astra 6.3 plans and evaluates concise evidence; Luna executes every task by default; Sol only on escalation. Explicit user overrides are honored."
 policy:
   allow_implicit_invocation: true

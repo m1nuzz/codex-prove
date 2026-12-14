@@ -179,19 +179,25 @@ function Assert-V1Installed {
         $relative = ".codex/agents/$agent.toml"
         Assert-True ((Get-FileDigest (Join-Path $HomePath $relative)) -eq (Get-FileDigest (Join-Path $repoRoot $relative))) "installed agent differs from source"
     }
+    $installedSkill = Join-Path $HomePath ".agents/skills/codex-prove"
+    $sourceSkill = Join-Path $repoRoot ".agents/skills/codex-prove"
+    Assert-True ((Get-TreeDigest $installedSkill) -eq (Get-TreeDigest $sourceSkill)) "installed skill differs from source"
 }
 
 function Test-FreshLifecycle {
     $homePath = Join-Path $testRoot "fresh"
     [System.IO.Directory]::CreateDirectory($homePath) | Out-Null
     Write-TestText (Join-Path $homePath ".codex/config.toml") "# preserve me`n"
+    Write-TestText (Join-Path $homePath ".codex/AGENTS.md") "# preserve global instructions`n"
     Write-TestText (Join-Path $homePath ".codex/agents/other-agent.toml") "name = `"other-agent`"`n"
     $configBefore = Get-FileDigest (Join-Path $homePath ".codex/config.toml")
+    $globalBefore = Get-FileDigest (Join-Path $homePath ".codex/AGENTS.md")
     $otherBefore = Get-FileDigest (Join-Path $homePath ".codex/agents/other-agent.toml")
 
     Install-At $homePath
     Assert-V1Installed $homePath
     Assert-True ((Get-FileDigest (Join-Path $homePath ".codex/config.toml")) -eq $configBefore) "config.toml changed"
+    Assert-True ((Get-FileDigest (Join-Path $homePath ".codex/AGENTS.md")) -eq $globalBefore) "global instructions changed"
     Assert-True ((Get-FileDigest (Join-Path $homePath ".codex/agents/other-agent.toml")) -eq $otherBefore) "unrelated agent changed"
 
     Install-At $homePath
@@ -207,6 +213,7 @@ function Test-FreshLifecycle {
         ".codex/codex-prove/install-state"
     )) { Assert-PathAbsent (Join-Path $homePath $relative) }
     Assert-True ((Get-FileDigest (Join-Path $homePath ".codex/config.toml")) -eq $configBefore) "config.toml changed during uninstall"
+    Assert-True ((Get-FileDigest (Join-Path $homePath ".codex/AGENTS.md")) -eq $globalBefore) "global instructions changed during uninstall"
     Assert-True ((Get-FileDigest (Join-Path $homePath ".codex/agents/other-agent.toml")) -eq $otherBefore) "unrelated agent changed during uninstall"
 }
 

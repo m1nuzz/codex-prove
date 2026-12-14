@@ -93,6 +93,7 @@ class PosixInstallerTests(unittest.TestCase):
     def assert_current(self) -> None:
         for relative in CURRENT_TARGETS:
             self.assertTrue(self.path(relative).exists(), relative)
+        self.assertEqual(tree_hash(ROOT / SKILL), tree_hash(self.path(SKILL)))
         state = self.path(STATE).read_text(encoding="utf-8")
         self.assertIn("version=6", state)
         self.assertIn("skill_sha256=", state)
@@ -146,8 +147,25 @@ class PosixInstallerTests(unittest.TestCase):
         result = self.install()
         self.assertIn(str(self.path(SKILL)), result.stdout)
         self.assertIn("Backup path:", result.stdout)
-        self.assertIn("name: codex-prove", (self.path(SKILL) / "SKILL.md").read_text())
+        installed_skill = (self.path(SKILL) / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("name: codex-prove", installed_skill)
+        self.assertIn("Delegate every execution task", installed_skill)
+        self.assertIn("Do not directly inspect project files", installed_skill)
         self.assertIn("$codex-prove", (self.path(ALIAS) / "SKILL.md").read_text())
+
+    def test_upgrade_installs_strict_skill_and_preserves_global_instructions(self) -> None:
+        self.make_v100_install()
+        global_agents = self.path(Path(".codex/AGENTS.md"))
+        global_agents.parent.mkdir(parents=True, exist_ok=True)
+        original_instructions = "# User rules\nKeep unrelated instructions.\n"
+        global_agents.write_text(original_instructions, encoding="utf-8")
+
+        self.install()
+
+        installed_skill = (self.path(SKILL) / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("Delegate every execution task", installed_skill)
+        self.assertIn("Do not directly inspect project files", installed_skill)
+        self.assertEqual(original_instructions, global_agents.read_text(encoding="utf-8"))
 
     def make_v100_install(self) -> dict[str, bytes]:
         for relative in (SKILL, ALIAS):

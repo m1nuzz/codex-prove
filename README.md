@@ -16,25 +16,29 @@ Upstream English docs: [README.en.md](README.en.md).
 
 This is **not a separate program**. It is a Codex skill plus agent profiles
 plus a global-instructions block. After installation, delegation works on
-its own: open Codex, write an ordinary request, and the Astra commander
-decides whether to do it itself, hand it to Luna, or escalate to Sol.
-No manual `$codex-prove` invocation needed.
+its own: open Codex and write an ordinary request. The Astra commander plans,
+assigns every task requiring execution to Luna, evaluates concise evidence,
+and escalates to Sol only after a Luna failure or blocker with evidence.
+No manual `$codex-prove` invocation needed. Say "no delegation" or
+"do it yourself" to explicitly opt out for one task.
+Replies follow the user's language, default to English.
 
 ## Roles
 
 | Who | Model | Effort | Job |
 |---|---|---|---|
-| Main session (commander) | `gpt-6.3-astra` | low, medium only for hard planning | Thinks, delegates, accepts. Does not bulk-read files or full logs itself. |
+| Main session (commander) | `gpt-6.3-astra` | low, medium only for hard planning | Plans, delegates, evaluates concise candidate-bound evidence, accepts. Does not inspect project files, edit files, or run commands. |
 | `prove-efficient-worker` | `gpt-6-luna` | max | Default executor: exploration, tests, mechanical batches, implementation with a clear spec. |
 | `prove-complex-worker` | `gpt-6.2-sol` | medium | Escalation only after a verified Luna failure or blocker. Never first. |
 | `prove-specialist-worker` | `gpt-6.2-sol` | high | Read-only review, only after a Luna failure or on explicit user request. |
 | `prove-controller` | `gpt-6.3-astra` | low | Separate coordinator, only when the main session is NOT Astra 6.3. Never launch a duplicate controller. |
 
 Who decides whether Sol is called: **the Astra commander**, and only after
-Luna has failed or hit a blocker with evidence. Delegated work always starts
-with Luna, even complex work; Sol never runs first. Luna never calls Sol
-itself - when blocked, it stops and returns evidence to the commander, who
-decides the escalation. An explicit user instruction overrides these rules.
+Luna has failed or hit a blocker with evidence. Every execution task starts
+with Luna, even small fixes, exploration, searches, builds, tests, and
+verification; Sol never runs first. Luna never calls Sol itself - when
+blocked, it stops and returns evidence to the commander, who decides the
+escalation. An explicit user instruction overrides these rules.
 
 ## Requirements
 
@@ -50,6 +54,9 @@ A complete git checkout is required. A ZIP archive without `.git` will not
 be accepted by the installer.
 
 ### Step 1: skill and agent profiles
+
+Assign the validation, installation, and any follow-up commands to a Luna
+worker. The main session coordinates and evaluates the worker's concise evidence.
 
 Windows (PowerShell):
 
@@ -85,8 +92,9 @@ show the user the error; do not run install on top of it.
 The skill and profiles alone will not make Codex delegate in every session.
 That takes a global-instructions block, which Codex reads always in every
 project. The installer deliberately does **not** write the global file.
-Merging it is the installing agent's job, because only the agent can read
-what is already there and judge what must go and what must stay:
+Merging it is the installing agent's responsibility, assigned to a Luna
+worker. The main session plans the merge and evaluates the worker's concise
+evidence; it does not inspect or edit the global file itself:
 
 1. Read the existing `~/.codex/AGENTS.md` **in full** before writing
    anything (on Windows: `%USERPROFILE%\.codex\AGENTS.md`). If it does
@@ -99,15 +107,17 @@ what is already there and judge what must go and what must stay:
    - **Remove or replace** only what conflicts with this setup: an older
      `codex-prove-astra-commander` block, previous delegation or
      model-routing rules, Sol-first or Sol-as-default-executor rules,
-     explicit-only skill invocation rules, duplicate commander blocks, and
-     anything contradicting Astra commands / Luna executes by default /
-     Sol only on escalation.
+      explicit-only skill invocation rules, duplicate commander blocks, and
+      anything allowing the main session to directly explore, inspect files,
+      edit, run commands, or choose zero-agent execution instead of delegating.
+      Keep Astra as orchestration-only, Luna as the first executor, and Sol
+      only on escalation.
    - If a conflict is ambiguous - it might be a deliberate user rule rather
      than a leftover - ask the user instead of deleting silently.
-4. Write the merged file: kept instructions unchanged, conflicting parts
-   removed, and exactly one current block from GLOBAL_AGENTS.md between its
-   BEGIN/END markers. Never overwrite the whole file with GLOBAL_AGENTS.md
-   and never leave two delegation blocks behind.
+4. The worker writes and verifies the merged file: kept instructions unchanged,
+   conflicting parts removed, and exactly one current block from
+   GLOBAL_AGENTS.md between its BEGIN/END markers. Never overwrite the whole
+   file with GLOBAL_AGENTS.md and never leave two delegation blocks behind.
 5. Report the merge to the user in a few lines: what you removed, what you
    added, and that everything else was kept. Mention the backup path.
 
@@ -115,18 +125,12 @@ what is already there and judge what must go and what must stay:
 
 1. Open a **new** Codex session. Profiles and instructions are not picked
    up in an old session.
-2. Check the profiles exist with exactly these models:
-   `~/.codex/agents/prove-controller.toml` - `gpt-6.3-astra` / low,
-   `prove-efficient-worker.toml` - `gpt-6-luna` / max,
-   `prove-complex-worker.toml` - `gpt-6.2-sol` / medium,
-   `prove-specialist-worker.toml` - `gpt-6.2-sol` / high.
-3. Check the skill exists at `~/.agents/skills/codex-prove/SKILL.md` and
-   `~/.agents/skills/codex-prove/agents/openai.yaml` contains
-   `allow_implicit_invocation: true`.
-4. Check `~/.codex/AGENTS.md` contains the `codex-prove-astra-commander`
-   block. Without it there is no automatic delegation.
-5. If profile models differ (for example Sol 6.1 or Astra high), the
-   upstream version was installed. Reinstall from this fork.
+2. Ask the Luna worker to verify the profile models, installed skill metadata,
+   and exactly one current `codex-prove-astra-commander` block in
+   `~/.codex/AGENTS.md`. Require checked paths and concise results. Without the
+   global block there is no automatic delegation.
+3. If profile models differ (for example Sol 6.1 or Astra high), the upstream
+   version was installed. Assign a Luna worker to reinstall from this fork.
 
 ## Final report to the user (mandatory)
 
@@ -158,10 +162,10 @@ Use the existing login API and UI components. Leave payments alone and
 run the tests when done.
 ```
 
-3. Astra decides: small fix - does it itself with zero agents; everything
-   delegated starts with Luna, even complex work; Sol runs only after Luna
-   fails or hits a blocker with evidence. At most two workers in parallel;
-   workers never create subagents.
+3. Astra delegates every task requiring execution to Luna, including small
+   fixes and verification. Sol runs only after Luna fails or hits a blocker
+   with evidence. At most two workers in parallel; workers never create
+   subagents.
 4. Opt out for one task: say "no delegation" or "do it yourself".
    Opt out entirely: remove the `codex-prove-astra-commander` block from
    `~/.codex/AGENTS.md`.
@@ -173,8 +177,9 @@ cd codex-prove
 git pull
 ```
 
-Then run validation and installation for your OS again, re-merge the global
-AGENTS.md block per step 2 if GLOBAL_AGENTS.md changed, and open a new Codex session.
+Then run validation and installation for your OS again. If GLOBAL_AGENTS.md
+changed, have a Luna worker re-merge it per step 2, verify its markers, and
+open a new Codex session.
 
 ## Common mistakes
 

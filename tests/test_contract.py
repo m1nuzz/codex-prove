@@ -74,18 +74,18 @@ class RepositoryStructureTests(unittest.TestCase):
 
 
 class InvocationAndLanguageTests(unittest.TestCase):
-    def test_canonical_frontmatter_is_explicit_only(self) -> None:
+    def test_canonical_frontmatter_is_automatic(self) -> None:
         text = read(SKILL / "SKILL.md")
         frontmatter = text.split("---", 2)[1]
         self.assertRegex(frontmatter, r"(?m)^name:\s*codex-prove\s*$")
-        self.assertRegex(frontmatter, r"(?m)^description:\s*Use only when\b")
-        self.assertIn("$codex-prove", frontmatter)
+        self.assertIn("Use automatically", frontmatter)
+        self.assertIn("Every execution task is delegated", frontmatter)
 
-    def test_canonical_interface_disables_implicit_invocation(self) -> None:
+    def test_canonical_interface_enables_implicit_invocation(self) -> None:
         text = read(SKILL / "agents" / "openai.yaml")
         self.assertIn('display_name: "Codex PROVE"', text)
-        self.assertIn("$codex-prove", text)
-        self.assertRegex(text, r"(?m)^\s*allow_implicit_invocation:\s*false\s*$")
+        self.assertIn("Luna executes every task", text)
+        self.assertRegex(text, r"(?m)^\s*allow_implicit_invocation:\s*true\s*$")
 
     def test_legacy_alias_redirects_without_implicit_invocation(self) -> None:
         text = read(COMPAT / "SKILL.md") + read(COMPAT / "agents" / "openai.yaml")
@@ -94,17 +94,19 @@ class InvocationAndLanguageTests(unittest.TestCase):
         self.assertIn("deprecated", text)
         self.assertRegex(text, r"(?m)^\s*allow_implicit_invocation:\s*false\s*$")
 
-    def test_runtime_defaults_to_chinese(self) -> None:
-        self.assertIn("中文", read(SKILL / "SKILL.md"))
+    def test_runtime_defaults_to_english(self) -> None:
+        self.assertIn("default to English", read(SKILL / "SKILL.md"))
         for path in (CONTROLLER, SPECIALIST, COMPLEX, EFFICIENT):
             with path.open("rb") as handle:
                 instructions = tomllib.load(handle)["developer_instructions"]
-            self.assertIn("中文", instructions, path.name)
-            self.assertIn("其他语言", instructions, path.name)
+            self.assertIn("default to English", instructions, path.name)
+            self.assertIn("user's language", instructions, path.name)
 
-    def test_readme_default_is_chinese_with_english_peer(self) -> None:
-        self.assertRegex(read(ROOT / "README.md"), r"默认(?:使用|用)简体中文")
-        self.assertRegex(read(ROOT / "README.en.md"), r"(?:defaults to|responds in) Simplified Chinese")
+    def test_readmes_default_to_users_language_and_english(self) -> None:
+        for path in (ROOT / "README.md", ROOT / "README.en.md"):
+            text = read(path)
+            self.assertIn("user's language", text, path.name)
+            self.assertIn("English", text, path.name)
 
 
 class ProtocolStructureTests(unittest.TestCase):
@@ -119,13 +121,19 @@ class ProtocolStructureTests(unittest.TestCase):
             self.assertRegex(text, rf"(?m)^\s*{field}:\s*", field)
         self.assertIn("verdict: PASS | FIX | BLOCKED", text)
 
-    def test_runtime_is_not_preloaded_for_direct_work(self) -> None:
+    def test_main_session_delegates_every_execution_task(self) -> None:
         text = read(SKILL / "SKILL.md")
-        self.assertLess(len(text.splitlines()), 120)
-        self.assertIn("zero agents", text)
-        self.assertIn("Do not preload every reference for Direct work", text)
-        self.assertIn("including a small task with an explicit invocation", text)
-        self.assertNotIn("An explicit invocation always starts with the controller", text)
+        global_rules = read(ROOT / "GLOBAL_AGENTS.md")
+        controller = read(CONTROLLER)
+        self.assertIn("Main session is orchestration-only", global_rules)
+        self.assertIn("Delegate every execution task", global_rules)
+        self.assertIn('If the user says "no delegation"', global_rules)
+        self.assertIn("Do not directly inspect project files", text)
+        self.assertIn("every task needing execution or exploration", text)
+        self.assertIn("Do not inspect project files, edit files, or run commands", controller)
+        self.assertIn("every task requiring execution", controller)
+        for old_rule in ("Small fixes stay direct", "small work stays direct", "zero agents"):
+            self.assertNotIn(old_rule, global_rules + text + controller)
 
     def test_guidance_and_license_travel_with_the_skill(self) -> None:
         notice = SKILL / "references" / "ponytail-license.txt"
